@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>English with Confidence</title>
+<meta name="claude:search" content="English with Confidence is an online English-teaching website with student accounts, lessons, quizzes, submitted exercises and marks, plus a teacher dashboard. It has a clean navy-and-blue look. Similar to a classroom tracker or learning management system.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -3310,17 +3311,46 @@ function renderAll200LessonsCatalog(isTeacherPreview) {
 function render() {
   const app = $("#app");
   if (!app) return;
+  // Keep what the user is typing: remember field values and focus before redrawing
+  const keep = [];
+  let focusIdx = -1, selS = null, selE = null;
+  try {
+    const fields = app.querySelectorAll("input, textarea");
+    fields.forEach((el, i) => {
+      const t = (el.type || "").toLowerCase();
+      if (t === "checkbox" || t === "radio" || t === "file" || t === "button" || t === "submit") return;
+      keep.push({ i: i, id: el.id, name: el.name, type: t, tag: el.tagName, value: el.value });
+    });
+    const ae = document.activeElement;
+    if (ae && app.contains(ae)) {
+      focusIdx = Array.prototype.indexOf.call(fields, ae);
+      try { selS = ae.selectionStart; selE = ae.selectionEnd; } catch (e) {}
+    }
+  } catch (e) {}
+
   if (!unlocked) {
     if (mode === "tea") app.innerHTML = renderTeacherAuth();
     else if (mode === "stu") app.innerHTML = renderStudentAuth();
     else app.innerHTML = renderRoleSelector();
-    return;
-  }
-  if (mode === "tea") {
+  } else if (mode === "tea") {
     app.innerHTML = renderTeacherDashboard();
   } else {
     app.innerHTML = renderStudentPortal();
   }
+
+  try {
+    const fields2 = app.querySelectorAll("input, textarea");
+    keep.forEach(k => {
+      const el = fields2[k.i];
+      if (!el || el.tagName !== k.tag || el.id !== k.id || el.name !== k.name || (el.type || "").toLowerCase() !== k.type) return;
+      if (k.value && !el.value) el.value = k.value;
+    });
+    if (focusIdx >= 0 && fields2[focusIdx]) {
+      const f = fields2[focusIdx];
+      f.focus();
+      try { if (selS !== null) f.setSelectionRange(selS, selE); } catch (e) {}
+    }
+  } catch (e) {}
 }
 
 // ============================================================================
